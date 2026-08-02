@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Neon Precinct</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{
+    --bg:#080b12;
+    --panel:#101826;
+    --panel2:#0c1320;
+    --line:rgba(148,163,184,.18);
+    --text:#e5eef8;
+    --muted:#94a3b8;
+    --cyan:#38bdf8;
+    --gold:#facc15;
+    --green:#4ade80;
+    --red:#f87171;
+    --violet:#a855f7;
+    --pink:#fb7185;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:Inter,system-ui,sans-serif;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(56,189,248,.08), transparent 28%),
+      radial-gradient(circle at 80% 0%, rgba(168,85,247,.08), transparent 30%),
+      linear-gradient(180deg,#020617,#07101b 48%,#000 100%);
+    color:var(--text);
+    overflow:hidden;
+  }
+  .app{
+    width:min(1600px,100vw);
+    height:100vh;
+    margin:0 auto;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 400px;
+    gap:16px;
+    padding:16px;
+  }
+  @media (max-width:1200px){ .app{grid-template-columns:1fr} }
+  .stage{
+    position:relative;
+    overflow:hidden;
+    border-radius:22px;
+    background:linear-gradient(180deg,rgba(2,6,23,.96),rgba(0,0,0,.98));
+    box-shadow:0 30px 80px rgba(0,0,0,.45), inset 0 0 0 1px rgba(148,163,184,.16);
+  }
+  canvas{display:block;width:100%;height:100%}
+  .sidebar{
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .box{
+    border-radius:18px;
+    padding:14px;
+    background:linear-gradient(180deg, rgba(15,23,42,.95), rgba(2,6,23,.98));
+    border:1px solid rgba(148,163,184,.14);
+    box-shadow:0 18px 50px rgba(0,0,0,.22);
+  }
+  .box h2{
+    font-size:.95rem;
+    text-transform:uppercase;
+    letter-spacing:.12em;
+    color:var(--cyan);
+    margin-bottom:10px;
+  }
+  .hero{
+    position:absolute; inset:0; z-index:15;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(180deg,rgba(2,6,23,.22),rgba(2,6,23,.84));
+  }
+  .hero.hidden{display:none}
+  .hero-card{
+    width:min(920px,94%);
+    padding:28px;
+    border-radius:24px;
+    background:
+      radial-gradient(circle at top, rgba(56,189,248,.10), rgba(2,6,23,.98) 55%),
+      linear-gradient(180deg, rgba(17,24,39,.98), rgba(2,6,23,.98));
+    box-shadow:0 24px 80px rgba(0,0,0,.45), inset 0 0 0 1px rgba(148,163,184,.18);
+  }
+  .eyebrow{
+    color:var(--cyan);
+    text-transform:uppercase;
+    letter-spacing:.18em;
+    font-size:.78rem;
+    margin-bottom:12px;
+  }
+  h1{
+    font-size:clamp(2.1rem,5vw,4.6rem);
+    line-height:.96;
+    letter-spacing:-.05em;
+    margin-bottom:12px;
+  }
+  .lead{
+    color:#d2dbe6;
+    line-height:1.72;
+    font-size:1rem;
+    margin-bottom:16px;
+    max-width:75ch;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:12px;
+    margin:16px 0;
+  }
+  @media (max-width:820px){ .grid{grid-template-columns:1fr} }
+  .mini{
+    border-radius:16px;
+    padding:14px;
+    background:rgba(15,23,42,.84);
+    border:1px solid rgba(148,163,184,.14);
+  }
+  .mini h3{font-size:.96rem;margin-bottom:6px}
+  .mini p{font-size:.86rem;color:var(--muted);line-height:1.6}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  button{
+    appearance:none;border:none;cursor:pointer;font:inherit;color:var(--text);
+    padding:11px 16px;border-radius:999px;
+    background:#0f172a;border:1px solid rgba(148,163,184,.22);
+    transition:transform .08s ease,border-color .16s ease;
+  }
+  button:hover{border-color:rgba(56,189,248,.45)}
+  button:active{transform:translateY(1px)}
+  .primary{
+    background:linear-gradient(180deg,rgba(56,189,248,.28),rgba(14,165,233,.14));
+    border-color:rgba(56,189,248,.55);
+  }
+  .danger{
+    background:linear-gradient(180deg,rgba(248,113,113,.25),rgba(185,28,28,.12));
+    border-color:rgba(248,113,113,.4);
+  }
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+  }
+  .stat{
+    padding:12px;
+    border-radius:14px;
+    background:rgba(15,23,42,.86);
+    border:1px solid rgba(148,163,184,.12);
+  }
+  .k{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .v{font-size:1.08rem;margin-top:4px}
+  .bar{
+    height:8px;border-radius:999px;background:rgba(30,41,59,.85);
+    overflow:hidden;margin-top:8px
+  }
+  .bar span{
+    display:block;height:100%;width:0%;
+    background:linear-gradient(90deg,var(--cyan),var(--violet),var(--green));
+  }
+  .list,.quests,.choices{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .item,.quest,.choice{
+    width:100%;
+    text-align:left;
+    border-radius:14px;
+    padding:10px;
+    background:rgba(15,23,42,.86);
+    border:1px solid rgba(148,163,184,.12);
+  }
+  .item small,.quest small{display:block;color:var(--muted);margin-top:4px}
+  .quest.active{border-color:rgba(56,189,248,.45)}
+  .dialogue{
+    min-height:155px;
+    color:#dbe4ef;
+    font-size:.9rem;
+    line-height:1.72;
+  }
+  .dialogue p + p{margin-top:10px}
+  .log{
+    min-height:120px;max-height:190px;overflow:auto;
+    border-radius:12px;padding:10px;background:rgba(2,6,23,.5);
+    border:1px dashed rgba(148,163,184,.14);
+    font-size:.84rem;line-height:1.5;color:#dbe5f0
+  }
+  .log div + div{margin-top:6px}
+  .hud{
+    position:absolute;left:50%;top:18px;transform:translateX(-50%);
+    z-index:10;padding:10px 16px;border-radius:999px;
+    background:rgba(2,6,23,.72);border:1px solid rgba(148,163,184,.18);
+    color:#e0f2fe;pointer-events:none
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="stage">
+    <canvas id="game" width="1200" height="760"></canvas>
+    <div class="hud" id="hudMsg">Город ждёт. Дело только начинается.</div>
+
+    <div class="hero" id="hero">
+      <div class="hero-card">
+        <div class="eyebrow">Retro detective action / top-down city / platform shootouts</div>
+        <h1>Neon Precinct</h1>
+        <p class="lead">
+          В городе Ноктрам портовые районы утопают в кислотном неоне, старые склады кормят подполье,
+          а полиция давно привыкла закрывать глаза на то, что происходит после полуночи. Но этой ночью
+          из хранилища федерального архива исчезает чёрный журнал с именами агентов, судей и информаторов,
+          работавших против синдиката "Вокс". Через несколько часов убивают информатора, который успел
+          передать только одну фразу: "Ищите человека с ожогом от сигнального кольца".
+        </p>
+        <p class="lead">
+          Ты играешь за детектива Аарона Вейла — человека, которого держат в отделе не за дисциплину,
+          а за упрямство и память на детали. Тебе предстоит ездить по городу на полицейской машине,
+          входить в клубы, склады, аптеки, доки и офисы, брать задания, разговаривать с информаторами,
+          выбирать ответы, покупать патроны, аптечки, броню и топливо, а когда беседа закончится —
+          продираться через этажи зданий в платформенном режиме, выбивая улики и людей, связанных
+          с главным заговором.
+        </p>
+
+        <div class="grid">
+          <div class="mini">
+            <h3>Два режима игры</h3>
+            <p>Сверху — свободная езда по городу с посещением зданий. Внутри — платформер с прыжками, стрельбой и укрытиями.</p>
+          </div>
+          <div class="mini">
+            <h3>Квесты и диалоги</h3>
+            <p>Сюжетные и побочные задания, разговоры с вариантами ответов, выбор тона, доступ к новым подробностям и наградам.</p>
+          </div>
+          <div class="mini">
+            <h3>Экономика выживания</h3>
+            <p>Деньги, репутация, топливо, аптечки, броня, патроны и снаряжение влияют на то, как глубоко ты пройдёшь по делу.</p>
+          </div>
+        </div>
+
+        <div class="btns">
+          <button class="primary" id="startBtn">Начать дело</button>
+          <button id="closeBtn">Закрыть заставку</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+    <div class="box">
+      <h2>Статус детектива</h2>
+      <div class="stats">
+        <div class="stat">
+          <div class="k">Глава</div>
+          <div class="v" id="chapterText">1 / 8</div>
+          <div class="bar"><span id="chapterBar"></span></div>
+        </div>
+        <div class="stat">
+          <div class="k">Главное дело</div>
+          <div class="v" id="caseText">Пролог</div>
+          <div class="bar"><span id="caseBar"></span></div>
+        </div>
+        <div class="stat">
+          <div class="k">Деньги</div>
+          <div class="v" id="moneyText">$120</div>
+        </div>
+        <div class="stat">
+          <div class="k">Топливо</div>
+          <div class="v" id="fuelText">70</div>
+        </div>
+        <div class="stat">
+          <div class="k">Здоровье</div>
+          <div class="v" id="hpText">100</div>
+        </div>
+        <div class="stat">
+          <div class="k">Репутация</div>
+          <div class="v" id="repText">0</div>
+        </div>
+      </div>
+      <div class="btns" style="margin-top:12px">
+        <button class="primary" id="restartBtn">Новая игра</button>
+        <button id="pauseBtn">Пауза</button>
+        <button id="returnCityBtn">В город</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>Локации</h2>
+      <div class="list" id="locationsBox"></div>
+    </div>
+
+    <div class="box">
+      <h2>Активные задания</h2>
+      <div class="quests" id="questsBox"></div>
+    </div>
+
+    <div class="box">
+      <h2>Диалог / сцена</h2>
+      <div class="dialogue" id="dialogueBox"></div>
+      <div class="choices" id="choicesBox" style="margin-top:10px"></div>
+    </div>
+
+    <div class="box">
+      <h2>Инвентарь</h2>
+      <div class="list" id="inventoryBox"></div>
+    </div>
+
+    <div class="box">
+      <h2>Журнал</h2>
+      <div class="log" id="logBox"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+const hero = document.getElementById('hero');
+const startBtn = document.getElementById('startBtn');
+const closeBtn = document.getElementById('closeBtn');
+const restartBtn = document.getElementById('restartBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const returnCityBtn = document.getElementById('returnCityBtn');
+const hudMsg = document.getElementById('hudMsg');
+
+const chapterText = document.getElementById('chapterText');
+const chapterBar = document.getElementById('chapterBar');
+const caseText = document.getElementById('caseText');
+const caseBar = document.getElementById('caseBar');
+const moneyText = document.getElementById('moneyText');
+const fuelText = document.getElementById('fuelText');
+const hpText = document.getElementById('hpText');
+const repText = document.getElementById('repText');
+
+const locationsBox = document.getElementById('locationsBox');
+const questsBox = document.getElementById('questsBox');
+const dialogueBox = document.getElementById('dialogueBox');
+const choicesBox = document.getElementById('choicesBox');
+const inventoryBox = document.getElementById('inventoryBox');
+const logBox = document.getElementById('logBox');
+
+const W = canvas.width;
+const H = canvas.height;
+const keys = new Set();
+
+const storyChapters = [
+  {
+    title:'Пролог: Кольцо дыма',
+    text:'Информатор мёртв, архив вскрыт, а в его пальцах найден кусок обгоревшей нитки от перчатки редкой фабричной выделки. Начальство требует тихо закрыть убийство, но слишком многие в управлении уже нервничают.'
+  },
+  {
+    title:'Глава 1: Голоса в клубе "Орбита"',
+    text:'В клубе, где по ночам торгуют не музыкой, а слухами, всплывает имя бухгалтера синдиката. Он исчез после встречи с человеком по кличке Нотариус.'
+  },
+  {
+    title:'Глава 2: Склад под дождём',
+    text:'След выводит тебя к портовым складам, где из ящиков с медикаментами кто-то вывозил не препараты, а плёнки с досье.'
+  },
+  {
+    title:'Глава 3: Ожог на пальце',
+    text:'Выясняется, что сигнальные кольца носит закрытый круг людей: коррумпированные посредники, бывшие прокуроры и частные охранники старого режима.'
+  },
+  {
+    title:'Глава 4: Чужие имена',
+    text:'В журнале не только имена агентов. Там также отмечены старые операции, где Аарон Вейл фигурирует как участник дела, которого он никогда не помнил.'
+  },
+  {
+    title:'Глава 5: Разговор в архиве',
+    text:'Пожилая архивистка признаётся: много лет назад твоё прошлое уже переписывали, чтобы скрыть одну спецоперацию и живого свидетеля.'
+  },
+  {
+    title:'Глава 6: Серый мост',
+    text:'Свидетель жив и скрывается под защитой того самого человека, которого отдел считает погибшим. Теперь за ним охотятся обе стороны.'
+  },
+  {
+    title:'Финал: Сердце синдиката',
+    text:'Нотариус оказывается не вершиной, а фасадом. Главный мозг схемы сидит внутри самого управления, используя город как механизм стирания памяти и власти.'
+  }
+];
+
+const locations = [
+  { id:'precinct', name:'Участок', type:'safe', x:140, y:150, color:'#38bdf8', desc:'База, начальство, отчёты и старт главного дела.' },
+  { id:'club', name:'Клуб "Орбита"', type:'quest', x:360, y:180, color:'#a855f7', desc:'Ночной клуб с информаторами и грязными сделками.' },
+  { id:'warehouse', name:'Склады порта', type:'quest', x:760, y:220, color:'#f97316', desc:'Место, где грузы приходят без бумаг, а люди исчезают без следа.' },
+  { id:'gas', name:'Заправка "Ласточка"', type:'shop', x:220, y:460, color:'#facc15', desc:'Топливо, аптечки и дешёвые расходники.' },
+  { id:'guns', name:'Оружейная "Фронтир"', type:'shop', x:520, y:520, color:'#f87171', desc:'Патроны, бронежилеты и тяжёлые аргументы.' },
+  { id:'pharmacy', name:'Аптека "Люмен"', type:'shop', x:860, y:520, color:'#34d399', desc:'Лечение, стимуляторы и защитные наборы.' },
+  { id:'tenement', name:'Дом на Вокс-стрит', type:'quest', x:980, y:150, color:'#60a5fa', desc:'Гнилой жилой блок, где прячутся связные синдиката.' },
+  { id:'archive', name:'Городской архив', type:'quest', x:610, y:110, color:'#fb7185', desc:'Старые записи, фальшивые дела и опасная память.' }
+];
+
+const sideLevels = {
+  club: { name:'Клуб "Орбита"', bg:'#1b1028', length:2500, enemies:12, reward:140, clue:'Бармен передал имя: Нотариус.' },
+  warehouse: { name:'Склады порта', bg:'#1b120a', length:3000, enemies:15, reward:190, clue:'В контейнере найден кусок архивной плёнки.' },
+  tenement: { name:'Дом на Вокс-стрит', bg:'#111827', length:2900, enemies:17, reward:210, clue:'Свидетель видел человека с ожогом от кольца.' },
+  archive: { name:'Городской архив', bg:'#19111b', length:3200, enemies:19, reward:260, clue:'В деле Вейла обнаружена подмена страниц.' }
+};
+
+const questsMaster = [
+  { id:'main-1', title:'Поговорить с начальником в участке', loc:'precinct', type:'main', reward:40, rep:1, stage:0, done:false },
+  { id:'main-2', title:'Проверить клуб "Орбита"', loc:'club', type:'main', reward:120, rep:2, stage:1, done:false },
+  { id:'side-1', title:'Доставить лекарство информатору', loc:'pharmacy', type:'side', reward:60, rep:1, stage:1, done:false },
+  { id:'main-3', title:'Зачистить портовый склад и найти плёнку', loc:'warehouse', type:'main', reward:180, rep:2, stage:2, done:false },
+  { id:'side-2', title:'Купить броню перед рейдом', loc:'guns', type:'side', reward:80, rep:1, stage:2, done:false },
+  { id:'main-4', title:'Проверить дом на Вокс-стрит', loc:'tenement', type:'main', reward:200, rep:3, stage:3, done:false },
+  { id:'main-5', title:'Обыскать архив и сверить страницы', loc:'archive', type:'main', reward:260, rep:3, stage:4, done:false }
+];
+
+let state = {};
+let paused = false;
+let currentDialogue = null;
+let currentLocation = 'precinct';
+
+const car = { x:140, y:150, w:32, h:18, speed:0, dirX:0, dirY:0 };
+const city = { roadOffset:0 };
+
+const platform = {
+  active:false,
+  locId:null,
+  scroll:0,
+  enemies:[],
+  bullets:[],
+  enemyBullets:[],
+  medkits:[],
+  loot:[],
+  floorY:580,
+  completed:false
+};
+
+const player = {
+  x:120, y:520, w:28, h:52,
+  vx:0, vy:0,
+  grounded:true,
+  facing:1,
+  ammo:24
+};
+
+function defaultState(){
+  return {
+    chapter:0,
+    money:120,
+    fuel:70,
+    hp:100,
+    armor:0,
+    rep:0,
+    medkits:1,
+    ammoBox:1,
+    fuelCells:0,
+    clues:[],
+    mainProgress:0,
+    quests: JSON.parse(JSON.stringify(questsMaster)),
+    flags:{},
+    inventory:['Служебный жетон','Табельный пистолет'],
+    activeQuestId:'main-1'
+  };
+}
+
+function addLog(text,color=''){
+  const d = document.createElement('div');
+  d.textContent = text;
+  if(color) d.style.color = color;
+  logBox.appendChild(d);
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+function showMessage(text){
+  hudMsg.textContent = text;
+  hudMsg.style.opacity = '1';
+}
+
+function updateHUD(){
+  chapterText.textContent = `${Math.min(state.chapter+1, storyChapters.length)} / ${storyChapters.length}`;
+  chapterBar.style.width = `${((state.chapter+1) / storyChapters.length) * 100}%`;
+  caseText.textContent = storyChapters[state.chapter]?.title || 'Финал';
+  caseBar.style.width = `${Math.min(100, (state.mainProgress / 7) * 100)}%`;
+  moneyText.textContent = `$${state.money}`;
+  fuelText.textContent = `${state.fuel}`;
+  hpText.textContent = `${Math.max(0, Math.floor(state.hp))}`;
+  repText.textContent = `${state.rep}`;
+  renderLocations();
+  renderQuests();
+  renderInventory();
+}
+
+function renderLocations(){
+  locationsBox.innerHTML = '';
+  locations.forEach(loc=>{
+    const btn = document.createElement('button');
+    btn.className = 'item';
+    btn.innerHTML = `<div>${loc.name}</div><small>${loc.desc}</small>`;
+    btn.onclick = ()=> enterLocation(loc.id);
+    if (currentLocation === loc.id && !platform.active) {
+      btn.style.borderColor = 'rgba(56,189,248,.45)';
+    }
+    locationsBox.appendChild(btn);
+  });
+}
+
+function renderQuests(){
+  questsBox.innerHTML = '';
+  const available = state.quests.filter(q => !q.done && q.stage <= state.chapter + 1);
+  if (!available.length) {
+    const div = document.createElement('div');
+    div.className = 'quest';
+    div.innerHTML = '<div>Активных заданий нет</div><small>Следите за сюжетной сценой.</small>';
+    questsBox.appendChild(div);
+    return;
+  }
+  available.forEach(q=>{
+    const btn = document.createElement('button');
+    btn.className = 'quest' + (state.activeQuestId === q.id ? ' active' : '');
+    btn.innerHTML = `<div>${q.title}</div><small>${q.type === 'main' ? 'Сюжет' : 'Побочное'} · Награда $${q.reward}</small>`;
+    btn.onclick = ()=> {
+      state.activeQuestId = q.id;
+      updateHUD();
+      setDialogue(`<p><strong>Задание выбрано:</strong> ${q.title}</p><p>Отправляйтесь в локацию: ${locations.find(l=>l.id===q.loc)?.name || q.loc}.</p>`, []);
+    };
+    questsBox.appendChild(btn);
+  });
+}
+
+function renderInventory(){
+  inventoryBox.innerHTML = '';
+  const items = [
+    `Предметы: ${state.inventory.join(', ')}`,
+    `Аптечки: ${state.medkits}`,
+    `Боезапас: ${player.ammo + state.ammoBox * 12}`,
+    `Броня: ${state.armor}`,
+    `Топливные ячейки: ${state.fuelCells}`
+  ];
+  items.forEach(t=>{
+    const div = document.createElement('div');
+    div.className = 'item';
+    div.textContent = t;
+    inventoryBox.appendChild(div);
+  });
+}
+
+function setDialogue(html, choices=[]){
+  dialogueBox.innerHTML = html;
+  choicesBox.innerHTML = '';
+  choices.forEach(ch=>{
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = ch.label;
+    btn.onclick = ch.onClick;
+    choicesBox.appendChild(btn);
+  });
+}
+
+function startGame(){
+  state = defaultState();
+  currentLocation = 'precinct';
+  platform.active = false;
+  hero.classList.add('hidden');
+  addLog('Дело открыто: похищение чёрного журнала.', '#7dd3fc');
+  showIntroScene();
+  updateHUD();
+}
+
+function showIntroScene(){
+  const c = storyChapters[state.chapter];
+  setDialogue(
+    `<p><strong>${c.title}</strong></p><p>${c.text}</p><p>Вейл закуривает у окна участка и понимает: дело слишком быстро пытаются похоронить. Это значит, что оно живое.</p>`,
+    [
+      { label:'Пойти к начальнику', onClick:()=> enterLocation('precinct') },
+      { label:'Сразу выехать в город', onClick:()=> { currentLocation='club'; showMessage('Мотор завёлся.'); } }
+    ]
+  );
+}
+
+function spendFuel(n){
+  if (state.fuel < n) {
+    showMessage('Недостаточно топлива');
+    addLog('Бак почти пуст.', '#fbbf24');
+    return false;
+  }
+  state.fuel -= n;
+  return true;
+}
+
+function rewardQuest(q){
+  state.money += q.reward;
+  state.rep += q.rep;
+  q.done = true;
+  state.mainProgress += q.type === 'main' ? 1 : 0;
+  addLog(`Выполнено: ${q.title}. Получено $${q.reward}.`, '#4ade80');
+
+  if (q.type === 'main') {
+    state.chapter = Math.min(storyChapters.length - 1, state.chapter + 1);
+  }
+
+  const nextMain = state.quests.find(x => !x.done && x.type === 'main');
+  if (nextMain) state.activeQuestId = nextMain.id;
+  updateHUD();
+}
+
+function shopDialogue(locId){
+  if (locId === 'gas') {
+    setDialogue(
+      `<p><strong>Заправка "Ласточка"</strong></p><p>Седой хозяин говорит тихо: "Тут платят не только за бензин, детектив. Иногда за молчание платят больше".</p>`,
+      [
+        { label:'Купить топливо +25 ($30)', onClick:()=> buyFuel(25,30) },
+        { label:'Купить канистру +40 ($45)', onClick:()=> buyFuel(40,45) },
+        { label:'Спросить о слухах', onClick:()=> gossip('На юге шепчутся о грузовике архива без номеров.', 0) }
+      ]
+    );
+  } else if (locId === 'guns') {
+    setDialogue(
+      `<p><strong>Оружейная "Фронтир"</strong></p><p>Продавец не задаёт вопросов. Он только перекладывает патроны и смотрит, насколько твои руки дрожат.</p>`,
+      [
+        { label:'Купить патроны +24 ($35)', onClick:()=> buyAmmo(24,35) },
+        { label:'Купить бронежилет +20 брони ($70)', onClick:()=> buyArmor(20,70) },
+        { label:'Купить дробовик ($140)', onClick:()=> buyItem('Помповое ружьё',140,'Дробовик пригодится в тесных коридорах.') }
+      ]
+    );
+  } else if (locId === 'pharmacy') {
+    setDialogue(
+      `<p><strong>Аптека "Люмен"</strong></p><p>Фармацевтка говорит, что по ночам аптечки уходят быстрее пуль, а полиция всегда приходит после того, как всё уже закончилось.</p>`,
+      [
+        { label:'Купить аптечку ($28)', onClick:()=> buyMedkit(28) },
+        { label:'Лечение +30 HP ($32)', onClick:()=> healPlayer(30,32) },
+        { label:'Спросить о клиентах', onClick:()=> gossip('Вчера здесь были люди из порта с химическими ожогами на руках.', 1) }
+      ]
+    );
+  }
+}
+
+function buyFuel(amount,cost){
+  if (state.money < cost) return showMessage('Недостаточно денег');
+  state.money -= cost;
+  state.fuel = Math.min(100, state.fuel + amount);
+  addLog(`Куплено топливо: +${amount}.`, '#fde68a');
+  updateHUD();
+  showMessage('Бак пополнен');
+}
+function buyAmmo(amount,cost){
+  if (state.money < cost) return showMessage('Недостаточно денег');
+  state.money -= cost;
+  player.ammo += amount;
+  addLog(`Куплены патроны: +${amount}.`, '#fde68a');
+  updateHUD();
+  showMessage('Боезапас пополнен');
+}
+function buyArmor(amount,cost){
+  if (state.money < cost) return showMessage('Недостаточно денег');
+  state.money -= cost;
+  state.armor += amount;
+  addLog(`Куплена броня: +${amount}.`, '#fde68a');
+  updateHUD();
+  showMessage('Броня усилена');
+}
+function buyMedkit(cost){
+  if (state.money < cost) return showMessage('Недостаточно денег');
+  state.money -= cost;
+  state.medkits += 1;
+  addLog('Куплена аптечка.', '#fde68a');
+  updateHUD();
+  showMessage('Аптечка добавлена');
+}
+function healPlayer(amount,cost){
+  if (state.money < cost) return showMessage('Недостаточно денег');
+  state.money -= cost;
+  state.hp = Math.min(100, state.hp + amount);
+  addLog(`Лечение на ${amount} HP.`, '#4ade80');
+  updateHUD();
+  showMessage('Состояние стабилизировано');
+}
+function buyItem(name,cost,note){
+  if (state.money < cost) return showMessage('Недостаточно денег');
+  if (!state.inventory.includes(name)) state.inventory.push(name);
+  state.money -= cost;
+  addLog(`Куплено: ${name}.`, '#fde68a');
+  updateHUD();
+  setDialogue(`<p><strong>Покупка завершена</strong></p><p>${note}</p>`, []);
+}
+function gossip(text,repGain){
+  state.rep += repGain;
+  updateHUD();
+  setDialogue(`<p><strong>Слух</strong></p><p>${text}</p>`, []);
+}
+
+function enterLocation(locId){
+  if (platform.active) return;
+  currentLocation = locId;
+  const loc = locations.find(l=>l.id===locId);
+  if (!loc) return;
+
+  if (loc.type === 'shop') {
+    shopDialogue(locId);
+    updateHUD();
+    return;
+  }
+
+  if (!spendFuel(4)) return;
+  updateHUD();
+
+  if (locId === 'precinct') {
+    const q = state.quests.find(x=>x.id==='main-1' && !x.done);
+    if (q) {
+      setDialogue(
+        `<p><strong>Капитан Мерроу:</strong> "Мне не нравится, что ты в это полез, Вейл. Но ещё больше мне не нравится, что журнал украли у нас под носом. Начни с "Орбиты". И смотри, кому показываешь жетон".</p>
+         <p><strong>Вейл:</strong> "Значит, дело не только в журнале?"</p>
+         <p><strong>Мерроу:</strong> "Если бы только в нём, ты бы здесь не стоял".</p>`,
+        [
+          { label:'"Я возьму это дело"', onClick:()=> { rewardQuest(q); showIntroScene(); } },
+          { label:'"Мне нужны ресурсы"', onClick:()=> { state.money += 25; addLog('Капитан выдал аванс $25.', '#4ade80'); updateHUD(); setDialogue('<p>Мерроу молча передаёт конверт. "Только без лишних трупов".</p>', []); } }
+        ]
+      );
+      return;
+    }
+    setDialogue(
+      `<p><strong>Участок</strong></p><p>В отделе душно от бумаги, кофе и лжи. Телефоны звонят, но почти никто не хочет брать трубку первым.</p>`,
+      [
+        { label:'Свериться по делу', onClick:()=> showIntroScene() },
+        { label:'Взять побочное поручение', onClick:()=> precinctSideQuest() }
+      ]
+    );
+    return;
+  }
+
+  const activeQuest = state.quests.find(q=>q.id===state.activeQuestId);
+  if (activeQuest && activeQuest.loc === locId && !activeQuest.done) {
+    if (sideLevels[locId]) {
+      startPlatformLevel(locId);
+    } else {
+      simpleQuestScene(activeQuest, loc);
+    }
+  } else {
+    if (sideLevels[locId]) {
+      setDialogue(
+        `<p><strong>${loc.name}</strong></p><p>Здесь можно войти внутрь и прочесать здание, но формально у тебя нет активной задачи на этот адрес. Иногда такие вылазки всё равно окупаются.</p>`,
+        [
+          { label:'Войти в здание', onClick:()=> startPlatformLevel(locId) },
+          { label:'Остаться снаружи', onClick:()=> setDialogue(`<p>Вейл остаётся у машины и смотрит, как в окнах дрожит свет.</p>`,[]) }
+        ]
+      );
+    } else {
+      setDialogue(`<p><strong>${loc.name}</strong></p><p>${loc.desc}</p>`, []);
+    }
+  }
+  updateHUD();
+}
+
+function precinctSideQuest(){
+  setDialogue(
+    `<p><strong>Дежурный сержант:</strong> "У нас пропал курьер с пакетом меддоз для свидетеля. Если найдёшь замену в аптеке — получишь благодарность, а может и новое имя по делу".</p>`,
+    [
+      { label:'Взять поручение', onClick:()=> {
+        const q = state.quests.find(x=>x.id==='side-1');
+        state.activeQuestId = q.id;
+        addLog('Взято побочное поручение: лекарство для информатора.', '#7dd3fc');
+        updateHUD();
+        setDialogue(`<p>Поручение добавлено. Сначала загляни в аптеку.</p>`,[]);
+      }},
+      { label:'Позже', onClick:()=> setDialogue(`<p>Сержант пожимает плечами: "Позже так позже".</p>`,[]) }
+    ]
+  );
+}
+
+function simpleQuestScene(q, loc){
+  if (q.id === 'side-1') {
+    setDialogue(
+      `<p><strong>Фармацевтка:</strong> "Для кого лекарство? Неважно. По глазам вижу: опять кто-то прячется".</p>
+       <p>Она достаёт пакет со штампом клиники. Внутри, между ампулами, лежит записка с адресом заброшенного склада.</p>`,
+      [
+        { label:'Забрать пакет', onClick:()=> {
+          state.inventory.push('Пакет с лекарством');
+          rewardQuest(q);
+          addLog('В пакете найден адрес старого склада.', '#7dd3fc');
+          setDialogue(`<p>Ты получаешь награду и новую ниточку по делу.</p>`,[]);
+        }},
+        { label:'Спросить о записке', onClick:()=> {
+          state.rep += 1;
+          updateHUD();
+          setDialogue(`<p><strong>Фармацевтка:</strong> "Те, кто приносят такие пакеты, обычно работают не на больных".</p>`,[]);
+        }}
+      ]
+    );
+    return;
+  }
+
+  if (q.id === 'side-2') {
+    setDialogue(
+      `<p><strong>Оружейник:</strong> "Перед складом лучше надень что-то толще рубашки".</p>`,
+      [
+        { label:'Купить броню и закрыть задание ($70)', onClick:()=> {
+          if (state.money < 70) return showMessage('Недостаточно денег');
+          state.money -= 70;
+          state.armor += 20;
+          rewardQuest(q);
+          setDialogue(`<p>Бронежилет тяжёлый, но теперь у тебя больше шансов вернуться живым.</p>`,[]);
+        }},
+        { label:'Отказаться', onClick:()=> setDialogue(`<p>Оружейник криво усмехается: "Тогда хотя бы не стой под огнём".</p>`,[]) }
+      ]
+    );
+    return;
+  }
+}
+
+function startPlatformLevel(locId){
+  platform.active = true;
+  platform.locId = locId;
+  platform.scroll = 0;
+  platform.completed = false;
+  player.x = 140;
+  player.y = 520;
+  player.vx = 0;
+  player.vy = 0;
+  player.grounded = true;
+
+  const cfg = sideLevels[locId];
+  platform.enemies = [];
+  platform.bullets = [];
+  platform.enemyBullets = [];
+  platform.medkits = [];
+  platform.loot = [];
+
+  for (let i=0;i<cfg.enemies;i++){
+    platform.enemies.push({
+      x: 420 + i * 170 + Math.random() * 50,
+      y: 520,
+      w: 26,
+      h: 50,
+      hp: 30 + Math.floor(Math.random()*20),
+      dir: Math.random() < .5 ? -1 : 1
+    });
+  }
+
+  for (let i=0;i<4;i++){
+    platform.medkits.push({ x: 500 + i*520, y: 540, taken:false });
+  }
+
+  addLog(`Вход в здание: ${cfg.name}.`, '#7dd3fc');
+  showMessage(`Режим платформера: ${cfg.name}`);
+  setDialogue(
+    `<p><strong>${cfg.name}</strong></p><p>Дверь хлопает за спиной. Коридоры длинные, лампы моргают, а шаги где-то впереди слишком быстро стихли. Здесь разговор закончился — теперь нужны прыжки, укрытия и точная стрельба.</p>`,
+    [
+      { label:'Штурмовать', onClick:()=> { choicesBox.innerHTML=''; } },
+      { label:'Отступить в город', onClick:()=> leavePlatform(false) }
+    ]
+  );
+}
+
+function leavePlatform(success){
+  const locId = platform.locId;
+  const cfg = sideLevels[locId];
+  platform.active = false;
+  currentLocation = locId;
+
+  if (success) {
+    const q = state.quests.find(x=>!x.done && x.loc===locId);
+    if (q) rewardQuest(q);
+    if (!state.clues.includes(cfg.clue)) state.clues.push(cfg.clue);
+    state.money += cfg.reward;
+    addLog(`Найдена улика: ${cfg.clue}`, '#7dd3fc');
+    setDialogue(
+      `<p><strong>Улика получена</strong></p><p>${cfg.clue}</p><p>Вейл записывает всё в блокнот. Кажется, дело больше не похоже на обычную операцию против уличных банд.</p>`,
+      storyFollowupChoices()
+    );
+  } else {
+    setDialogue(
+      `<p><strong>Отход</strong></p><p>Вейл возвращается к машине. Иногда лучше унести неполное знание, чем полное тело в морг.</p>`,
+      []
+    );
+  }
+
+  updateHUD();
+}
+
+function storyFollowupChoices(){
+  const next = storyChapters[state.chapter];
+  return [
+    {
+      label:'Обсудить новую зацепку',
+      onClick:()=> setDialogue(
+        `<p><strong>Следующая глава</strong></p><p>${next?.text || 'След обрывается, но не надолго.'}</p>`,
+        []
+      )
+    },
+    {
+      label:'Вернуться к патрулю',
+      onClick:()=> setDialogue(`<p>Дождь стекает по лобовому стеклу. Город снова открыт для перемещения.</p>`,[])
+    }
+  ];
+}
+
+function cityDraw(){
+  ctx.clearRect(0,0,W,H);
+
+  const grd = ctx.createLinearGradient(0,0,0,H);
+  grd.addColorStop(0,'#08101b');
+  grd.addColorStop(1,'#111827');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0,0,W,H);
+
+  ctx.fillStyle = 'rgba(255,255,255,.03)';
+  for(let i=0;i<14;i++){
+    const y = (i*58 + city.roadOffset) % H;
+    ctx.fillRect(0,y,W,2);
+  }
+
+  ctx.fillStyle = '#0b1220';
+  ctx.fillRect(80,90,1040,560);
+
+  for(let x=150;x<1100;x+=180){
+    ctx.fillStyle='rgba(56,189,248,.12)';
+    ctx.fillRect(x,100,20,540);
+  }
+  for(let y=160;y<650;y+=120){
+    ctx.fillStyle='rgba(56,189,248,.12)';
+    ctx.fillRect(90,y,1020,20);
+  }
+
+  ctx.setLineDash([18,16]);
+  ctx.strokeStyle='rgba(255,255,255,.12)';
+  for(let x=120;x<1080;x+=180){
+    ctx.beginPath(); ctx.moveTo(x+40,100); ctx.lineTo(x+40,640); ctx.stroke();
+  }
+  for(let y=130;y<610;y+=120){
+    ctx.beginPath(); ctx.moveTo(90,y+40); ctx.lineTo(1110,y+40); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  locations.forEach(loc=>{
+    ctx.fillStyle = loc.color;
+    ctx.fillRect(loc.x-18, loc.y-18, 36, 36);
+    ctx.fillStyle = '#e5eef8';
+    ctx.font = '12px Inter';
+    ctx.fillText(loc.name, loc.x - 30, loc.y - 28);
+  });
+
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(car.x - 16, car.y - 9, 32, 18);
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(car.x - 10, car.y - 6, 12, 12);
+  ctx.fillRect(car.x + 2, car.y - 6, 8, 12);
+}
+
+function platformDraw(){
+  ctx.clearRect(0,0,W,H);
+
+  const cfg = sideLevels[platform.locId];
+  const grd = ctx.createLinearGradient(0,0,0,H);
+  grd.addColorStop(0,cfg.bg);
+  grd.addColorStop(1,'#04070d');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0,0,W,H);
+
+  for(let i=0;i<8;i++){
+    const x = ((i*220) - (platform.scroll*0.3)%220 + W) % (W+220) - 220;
+    ctx.fillStyle='rgba(255,255,255,.04)';
+    ctx.fillRect(x, 120, 80, 360);
+    ctx.fillRect(x+20, 90, 28, 400);
+  }
+
+  ctx.fillStyle = '#111827';
+  ctx.fillRect(0, platform.floorY, W, H-platform.floorY);
+
+  for(let i=0;i<10;i++){
+    const x = ((i*280) - platform.scroll % 280 + W) % (W+280) - 280;
+    ctx.fillStyle='rgba(148,163,184,.12)';
+    ctx.fillRect(x, platform.floorY-40, 120, 40);
+  }
+
+  platform.medkits.forEach(m=>{
+    if (m.taken) return;
+    const sx = m.x - platform.scroll;
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(sx, m.y, 22, 18);
+    ctx.fillStyle = '#e5eef8';
+    ctx.fillRect(sx+8, m.y+3, 6, 12);
+    ctx.fillRect(sx+4, m.y+7, 14, 4);
+  });
+
+  platform.enemies.forEach(e=>{
+    const sx = e.x - platform.scroll;
+    ctx.fillStyle = '#f87171';
+    ctx.fillRect(sx, e.y - e.h, e.w, e.h);
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(sx+6, e.y - e.h + 8, 14, 14);
+  });
+
+  platform.bullets.forEach(b=>{
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(b.x - platform.scroll, b.y, 8, 3);
+  });
+  platform.enemyBullets.forEach(b=>{
+    ctx.fillStyle = '#fb7185';
+    ctx.fillRect(b.x - platform.scroll, b.y, 8, 3);
+  });
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(player.x+6, player.y+8, 12, 12);
+
+  const progress = Math.min(100, (platform.scroll / cfg.length) * 100);
+  ctx.fillStyle='rgba(2,6,23,.8)';
+  ctx.fillRect(20,20,320,20);
+  ctx.fillStyle='#38bdf8';
+  ctx.fillRect(20,20,320*progress/100,20);
+  ctx.strokeStyle='rgba(255,255,255,.15)';
+  ctx.strokeRect(20,20,320,20);
+}
+
+function cityUpdate(dt){
+  if (paused) return;
+  city.roadOffset += 40 * dt;
+
+  let moveX = 0, moveY = 0;
+  if (keys.has('ArrowUp') || keys.has('KeyW')) moveY -= 1;
+  if (keys.has('ArrowDown') || keys.has('KeyS')) moveY += 1;
+  if (keys.has('ArrowLeft') || keys.has('KeyA')) moveX -= 1;
+  if (keys.has('ArrowRight') || keys.has('KeyD')) moveX += 1;
+
+  const len = Math.hypot(moveX,moveY) || 1;
+  moveX /= len; moveY /= len;
+
+  if (state.fuel > 0) {
+    car.x += moveX * 180 * dt;
+    car.y += moveY * 180 * dt;
+    if (Math.abs(moveX)+Math.abs(moveY) > 0) state.fuel = Math.max(0, state.fuel - dt * 1.4);
+  }
+
+  car.x = Math.max(110, Math.min(1090, car.x));
+  car.y = Math.max(110, Math.min(610, car.y));
+
+  for (const loc of locations){
+    const d = Math.hypot(car.x - loc.x, car.y - loc.y);
+    if (d < 32) {
+      showMessage(`Нажмите E для входа: ${loc.name}`);
+      if (keys.has('KeyE')) {
+        keys.delete('KeyE');
+        enterLocation(loc.id);
+      }
+    }
+  }
+}
+
+function platformUpdate(dt){
+  if (paused) return;
+
+  let move = 0;
+  if (keys.has('ArrowLeft') || keys.has('KeyA')) move -= 1;
+  if (keys.has('ArrowRight') || keys.has('KeyD')) move += 1;
+
+  player.vx = move * 220;
+  player.x += player.vx * dt;
+
+  if ((keys.has('ArrowUp') || keys.has('KeyW') || keys.has('Space')) && player.grounded) {
+    player.vy = -420;
+    player.grounded = false;
+    if (keys.has('Space')) keys.delete('Space');
+  }
+
+  player.vy += 980 * dt;
+  player.y += player.vy * dt;
+
+  if (player.y >= 528) {
+    player.y = 528;
+    player.vy = 0;
+    player.grounded = true;
+  }
+
+  if (player.x > 560) {
+    platform.scroll += (player.x - 560);
+    player.x = 560;
+  }
+  if (player.x < 80) player.x = 80;
+
+  if (keys.has('KeyF')) {
+    keys.delete('KeyF');
+    if (player.ammo > 0) {
+      player.ammo -= 1;
+      platform.bullets.push({
+        x: player.x + platform.scroll + 24,
+        y: player.y + 18,
+        vx: 460
+      });
+    } else {
+      showMessage('Патроны закончились');
+    }
+  }
+
+  platform.bullets.forEach(b=> b.x += b.vx * dt);
+  platform.enemyBullets.forEach(b=> b.x += b.vx * dt);
+
+  platform.enemies.forEach(e=>{
+    if (Math.random() < 0.008) {
+      platform.enemyBullets.push({ x:e.x, y:e.y - 22, vx:-240 });
+    }
+  });
+
+  for (let i = platform.bullets.length - 1; i >= 0; i--){
+    const b = platform.bullets[i];
+    if (b.x - platform.scroll > W + 30) platform.bullets.splice(i,1);
+  }
+  for (let i = platform.enemyBullets.length - 1; i >= 0; i--){
+    const b = platform.enemyBullets[i];
+    if (b.x - platform.scroll < -30) platform.enemyBullets.splice(i,1);
+  }
+
+  for (let i = platform.enemies.length - 1; i >= 0; i--){
+    const e = platform.enemies[i];
+    for (let j = platform.bullets.length - 1; j >= 0; j--){
+      const b = platform.bullets[j];
+      if (b.x > e.x && b.x < e.x + e.w && b.y > e.y - e.h && b.y < e.y) {
+        e.hp -= 20;
+        platform.bullets.splice(j,1);
+        if (e.hp <= 0) {
+          state.money += 12;
+          state.rep += 1;
+          platform.enemies.splice(i,1);
+          addLog('Бандит обезврежен. +$12.', '#4ade80');
+          break;
+        }
+      }
+    }
+  }
+
+  for (let i = platform.enemyBullets.length - 1; i >= 0; i--){
+    const b = platform.enemyBullets[i];
+    if (b.x - platform.scroll > player.x && b.x - platform.scroll < player.x + player.w &&
+        b.y > player.y && b.y < player.y + player.h) {
+      platform.enemyBullets.splice(i,1);
+      damagePlayer(12);
+    }
+  }
+
+  platform.medkits.forEach(m=>{
+    const sx = m.x - platform.scroll;
+    if (!m.taken && sx < player.x + player.w && sx + 22 > player.x && m.y < player.y + player.h && m.y + 18 > player.y) {
+      m.taken = true;
+      state.hp = Math.min(100, state.hp + 20);
+      addLog('Подобрана аптечка. +20 HP.', '#4ade80');
+      showMessage('Аптечка использована');
+    }
+  });
+
+  if (platform.scroll >= sideLevels[platform.locId].length && platform.enemies.length === 0) {
+    leavePlatform(true);
+  }
+
+  updateHUD();
+}
+
+function damagePlayer(amount){
+  let dmg = amount;
+  if (state.armor > 0) {
+    const absorbed = Math.min(state.armor, dmg);
+    state.armor -= absorbed;
+    dmg -= absorbed;
+  }
+  state.hp -= dmg;
+  showMessage('Попадание');
+  addLog(`Получен урон: ${amount}.`, '#f87171');
+  if (state.hp <= 0) {
+    state.hp = 35;
+    state.money = Math.max(0, state.money - 40);
+    leavePlatform(false);
+    setDialogue(
+      `<p><strong>Плохой исход</strong></p><p>Вейл едва вытаскивает себя наружу. Медик участка штопает раны, а на стол ложится счёт за спешное лечение.</p>`,
+      []
+    );
+  }
+}
+
+function gameLoop(){
+  if (!platform.active) cityDraw();
+  else platformDraw();
+  requestAnimationFrame(gameLoop);
+}
+
+let lastTs = performance.now();
+function updateLoop(ts){
+  const dt = Math.min(.033, (ts - lastTs)/1000 || .016);
+  lastTs = ts;
+  if (!platform.active) cityUpdate(dt);
+  else platformUpdate(dt);
+  requestAnimationFrame(updateLoop);
+}
+
+window.addEventListener('keydown', e=>{
+  keys.add(e.code);
+  if (e.code === 'KeyH' && state.medkits > 0) {
+    state.medkits -= 1;
+    state.hp = Math.min(100, state.hp + 35);
+    addLog('Использована аптечка из инвентаря.', '#4ade80');
+    updateHUD();
+  }
+  if (e.code === 'Escape' && platform.active) {
+    leavePlatform(false);
+  }
+  if (e.code === 'KeyP') {
+    paused = !paused;
+    showMessage(paused ? 'Пауза' : 'Продолжение');
+  }
+});
+window.addEventListener('keyup', e=> keys.delete(e.code));
+
+startBtn.onclick = startGame;
+closeBtn.onclick = ()=> hero.classList.add('hidden');
+restartBtn.onclick = startGame;
+pauseBtn.onclick = ()=> {
+  paused = !paused;
+  showMessage(paused ? 'Пауза' : 'Продолжение');
+};
+returnCityBtn.onclick = ()=> {
+  if (platform.active) leavePlatform(false);
+  else {
+    currentLocation='precinct';
+    showMessage('Маршрут до участка построен');
+  }
+};
+
+state = defaultState();
+setDialogue(
+  `<p><strong>Добро пожаловать в Neon Precinct</strong></p>
+   <p>Игра сочетает езду по городу сверху, вход в здания, квесты, выборы в диалогах, магазин и платформенные перестрелки. Сначала поговорите в участке, затем двигайтесь по нитям большого дела.</p>
+   <p>Управление в городе: W A S D или стрелки, E — вход. Внутри здания: A/D — движение, W/Space — прыжок, F — стрельба, Esc — отход, H — аптечка.</p>`,
+  []
+);
+addLog('Система загружена. Ожидание старта.', '#7dd3fc');
+updateHUD();
+requestAnimationFrame(gameLoop);
+requestAnimationFrame(updateLoop);
+</script>
+</body>
+</html>

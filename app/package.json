@@ -1,0 +1,41 @@
+{
+  "name": "neon-precinct",
+  "version": "1.0.0",
+  "description": "Neon Precinct Linux desktop build",
+  "main": "main.js",
+  "author": "Local build",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build-linux": "electron-builder --linux AppImage dir"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "local.neon-precinct.desktop",
+    "productName": "Neon Precinct",
+    "asar": false,
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "game/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "dir"
+      ],
+      "category": "Game",
+      "icon": "build",
+      "artifactName": "neon-precinct-linux-${version}.${ext}"
+    }
+  }
+}
